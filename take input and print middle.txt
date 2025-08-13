@@ -1,0 +1,50 @@
+.MODEL SMALL
+.STACK 100H
+.DATA
+    INPUT DB 12, 0, 10 DUP('$')  ;
+.CODE
+MAIN:
+    MOV AX, @DATA        
+    MOV DS, AX
+
+    ; Read number input from user
+    MOV AH, 0AH          ; Read string input function
+    LEA DX, INPUT        ; Point to the input buffer
+    INT 21H              ; Get user input
+
+    ; Calculate the number of characters entered
+    MOV AL, INPUT+1      ; AL = number of characters entered (excluding length byte)
+    MOV AH, 0            ; Clear AH (upper byte of AX)
+
+    ; Set the total number of lines available (25)
+    MOV BX, 25           ; Total lines
+    SUB BX, AX           ; Total lines - number of characters
+    SHR BX, 1            ; Divide by 2 to center text vertically
+    MOV BL, BL           ; Store result in BL (row position)
+
+    ; Point to the first character (skipping the length byte and $)
+    LEA SI, INPUT+2      ; Point to the actual data (skipping the length byte and the $)
+
+    ; Print digits
+PRINT_DIGITS:
+    MOV AH, 02H          ; Function to move the cursor
+    MOV BH, 0            ; Select page 0
+    MOV DL, 40           ; Column for the center (column 40)
+    MOV DH, BL           ; Row for display (centered)
+    INT 10H              ; Move the cursor to the specified position
+
+    MOV DL, [SI]         ; Load the next character to print
+    MOV AH, 02H
+    INT 21H              ; Print the character
+
+    INC SI               ; Move to the next character
+    INC BL               ; Move to the next row (vertically)
+    CMP DL, '$'          ; Check if the character is the '$' (end of input)
+    JE END_PRINT         ; If it's a '$', stop printing
+
+    LOOP PRINT_DIGITS    ; Repeat for all characters
+
+END_PRINT:
+    MOV AH, 4CH          ; Terminate the program
+    INT 21H
+END MAIN
